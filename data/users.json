@@ -1,0 +1,44 @@
+[
+  {
+    "id": 1,
+    "name": "Admin User",
+    "email": "admin@example.com",
+    "phone": "998901234567",
+    "role": "client",
+    "password": "123456",
+    "createdAt": "2024-01-01T10:00:00Z"
+  },
+  {
+    "name": "Bexruz",
+    "email": "bexruz@gmail.com",
+    "phone": "909122620",
+    "password": "12345",
+    "role": "driver",
+    "token": "token_1777740878728_0.008893307039958054",
+    "id": 2,
+    "createdAt": "2026-05-02T16:52:26.828Z",
+    "updatedAt": "2026-05-02T16:54:38.728Z"
+  },
+  {
+    "name": "bexruz",
+    "email": "bexruz1141@gmail.com",
+    "phone": "909122620",
+    "password": "11411141",
+    "role": "driver",
+    "token": "token_1777748093065_0.37259023997358465",
+    "id": 3,
+    "createdAt": "2026-05-02T16:55:31.860Z",
+    "updatedAt": "2026-05-02T18:54:53.066Z"
+  },
+  {
+    "name": "Sherzod",
+    "email": "sherzod@gmail.com",
+    "phone": "991234567",
+    "password": "11411141",
+    "role": "client",
+    "token": "token_1777743858694_0.10975729784415611",
+    "id": 4,
+    "createdAt": "2026-05-02T17:18:07.570Z",
+    "updatedAt": "2026-05-02T17:44:18.695Z"
+  }
+]

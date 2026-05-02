@@ -1,0 +1,34 @@
+[
+  {
+    "id": 1,
+    "name": "Sarvar Ahmedov",
+    "phone": "998901234568",
+    "email": "sarvar@example.com",
+    "carType": "Gazel",
+    "carNumber": "01A777AA",
+    "pricePerKm": 5000,
+    "rating": 4.5,
+    "totalTrips": 125,
+    "available": true,
+    "location": {
+      "lat": 41.311081,
+      "lng": 69.240562
+    }
+  },
+  {
+    "id": 2,
+    "name": "Jasur Rahimov",
+    "phone": "998901234569",
+    "email": "jasur@example.com",
+    "carType": "Man",
+    "carNumber": "01B888BB",
+    "pricePerKm": 8000,
+    "rating": 4.8,
+    "totalTrips": 89,
+    "available": true,
+    "location": {
+      "lat": 41.312345,
+      "lng": 69.245678
+    }
+  }
+]

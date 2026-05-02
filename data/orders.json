@@ -1,0 +1,99 @@
+[
+  {
+    "id": 1,
+    "from": "Toshkent",
+    "to": "Samarqand",
+    "cargo": "Mebel",
+    "weight": "500 kg",
+    "price": 200000,
+    "description": "Ehtiyotkorlik bilan tashish kerak",
+    "date": "2024-01-15T10:00:00Z",
+    "status": "negotiation",
+    "userId": 1,
+    "driverId": null,
+    "contract": {
+      "id": 1777748564804,
+      "driverId": 3,
+      "clientId": 1,
+      "orderId": 1,
+      "price": 200000,
+      "terms": "asdasdasdsad",
+      "deliveryDate": "2026-05-21",
+      "status": "pending",
+      "createdAt": "2026-05-02T19:02:44.804Z",
+      "messages": []
+    },
+    "updatedAt": "2026-05-02T19:02:44.805Z"
+  },
+  {
+    "from": "Buxoro",
+    "to": "Toshkent",
+    "cargo": "Oziq-ovqat",
+    "weight": "1000",
+    "price": 2000000,
+    "description": "Srochna taxi kerak",
+    "date": "2026-05-02T17:20:47.474Z",
+    "status": "completed",
+    "userId": 4,
+    "driverId": 3,
+    "id": 2,
+    "createdAt": "2026-05-02T17:20:47.474Z",
+    "contract": {
+      "id": 1777743838573,
+      "driverId": 3,
+      "clientId": 4,
+      "orderId": 2,
+      "price": 2000000,
+      "terms": "asdasdasdasda",
+      "deliveryDate": "2026-05-20",
+      "status": "accepted",
+      "createdAt": "2026-05-02T17:43:58.573Z",
+      "messages": []
+    },
+    "updatedAt": "2026-05-02T17:51:48.147Z"
+  },
+  {
+    "from": "Samarqand",
+    "to": "Toshkent",
+    "cargo": "Oziq-ovqat",
+    "weight": "5000",
+    "price": 10000000,
+    "description": "1 moshina olma bor ",
+    "date": "2026-05-02T18:54:15.344Z",
+    "status": "negotiation",
+    "userId": 4,
+    "driverId": null,
+    "contract": {
+      "id": 1777748127391,
+      "driverId": 3,
+      "clientId": 4,
+      "orderId": 3,
+      "price": 10000000,
+      "terms": "men eltib beraman\n",
+      "deliveryDate": "2026-05-07",
+      "status": "pending",
+      "createdAt": "2026-05-02T18:55:27.391Z",
+      "messages": [
+        {
+          "id": 1777748154433,
+          "userId": 4,
+          "userName": "Sherzod",
+          "userRole": "client",
+          "message": "Assalomu aleykum qachon yukni olasiz",
+          "timestamp": "2026-05-02T18:55:54.433Z"
+        },
+        {
+          "id": 1777748596853,
+          "userId": 4,
+          "userName": "Sherzod",
+          "userRole": "client",
+          "message": "adasdaddads",
+          "timestamp": "2026-05-02T19:03:16.853Z"
+        }
+      ]
+    },
+    "id": 3,
+    "createdAt": "2026-05-02T18:54:15.344Z",
+    "updatedAt": "2026-05-02T19:03:16.853Z"
+  }
+]
