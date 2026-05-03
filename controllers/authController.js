@@ -1,10 +1,11 @@
 const FileDb = require('../utils/fileDb');
 const usersDb = new FileDb('users.json');
+const driversDb = new FileDb('drivers.json');
 
 class AuthController {
   async register(req, res) {
     try {
-      const { name, email, phone, password, role = 'client' } = req.body;
+      const { name, email, phone, password, role, carType, carNumber, pricePerKm } = req.body;
       
       // Check if user exists
       const existingUser = usersDb.findOne(u => u.email === email);
@@ -17,10 +18,30 @@ class AuthController {
         name,
         email,
         phone,
-        password, // In production, hash this password!
-        role,
+        password,
+        role: role || 'client',
         token: `token_${Date.now()}_${Math.random()}`
       });
+      
+      // If role is driver, save car info to drivers.json
+      if (role === 'driver') {
+        const newDriver = driversDb.create({
+          id: newUser.id,
+          name: name,
+          phone: phone,
+          email: email,
+          carType: carType || '',
+          carNumber: carNumber || '',
+          pricePerKm: parseInt(pricePerKm) || 0,
+          rating: 0,
+          totalTrips: 0,
+          available: true,
+          completionRate: 0,
+          experience: 0,
+          createdAt: new Date().toISOString()
+        });
+        console.log('Driver created:', newDriver);
+      }
       
       // Remove password from response
       const { password: _, ...userWithoutPassword } = newUser;
@@ -31,6 +52,7 @@ class AuthController {
         token: newUser.token
       });
     } catch (error) {
+      console.error('Register error:', error);
       res.status(500).json({ error: error.message });
     }
   }
@@ -50,7 +72,24 @@ class AuthController {
         token: `token_${Date.now()}_${Math.random()}`
       });
       
-      const { password: _, ...userWithoutPassword } = updatedUser;
+      // If driver, get car info from drivers.json
+      let userData = { ...updatedUser };
+      if (user.role === 'driver') {
+        const driverInfo = driversDb.findOne(d => d.id === user.id);
+        if (driverInfo) {
+          userData = {
+            ...userData,
+            carType: driverInfo.carType,
+            carNumber: driverInfo.carNumber,
+            pricePerKm: driverInfo.pricePerKm,
+            rating: driverInfo.rating,
+            totalTrips: driverInfo.totalTrips,
+            available: driverInfo.available
+          };
+        }
+      }
+      
+      const { password: _, ...userWithoutPassword } = userData;
       
       res.json({
         message: 'Login successful',
@@ -65,7 +104,25 @@ class AuthController {
   async getMe(req, res) {
     try {
       const user = usersDb.findById(req.user.id);
-      const { password: _, ...userWithoutPassword } = user;
+      
+      // If driver, get car info
+      let userData = { ...user };
+      if (user.role === 'driver') {
+        const driverInfo = driversDb.findOne(d => d.id === user.id);
+        if (driverInfo) {
+          userData = {
+            ...userData,
+            carType: driverInfo.carType,
+            carNumber: driverInfo.carNumber,
+            pricePerKm: driverInfo.pricePerKm,
+            rating: driverInfo.rating,
+            totalTrips: driverInfo.totalTrips,
+            available: driverInfo.available
+          };
+        }
+      }
+      
+      const { password: _, ...userWithoutPassword } = userData;
       res.json(userWithoutPassword);
     } catch (error) {
       res.status(500).json({ error: error.message });

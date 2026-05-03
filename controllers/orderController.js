@@ -222,33 +222,46 @@ class OrderController {
   }
   
   // Yangi: Xabar yuborish
-  async sendMessage(req, res) {
-    try {
-      const orderId = req.params.id;
-      const { message } = req.body;
-      
-      const order = ordersDb.findById(orderId);
-      if (!order || !order.contract) {
-        return res.status(404).json({ error: 'Contract not found' });
-      }
-      
-      const newMessage = {
-        id: Date.now(),
-        userId: req.user.id,
-        userName: req.user.name,
-        userRole: req.user.role,
-        message: message,
-        timestamp: new Date().toISOString()
-      };
-      
-      order.contract.messages.push(newMessage);
-      const updatedOrder = ordersDb.update(orderId, order);
-      res.json(updatedOrder);
-    } catch (error) {
-      res.status(500).json({ error: error.message });
+async sendMessage(req, res) {
+  try {
+    const orderId = req.params.id;
+    const { message } = req.body;
+    
+    console.log('Sending message to order:', orderId);
+    console.log('Message:', message);
+    
+    const order = ordersDb.findById(orderId);
+    if (!order) {
+      return res.status(404).json({ error: 'Order not found' });
     }
+    
+    if (!order.contract) {
+      return res.status(404).json({ error: 'Contract not found' });
+    }
+    
+    const newMessage = {
+      id: Date.now(),
+      userId: req.user.id,
+      userName: req.user.name,
+      userRole: req.user.role,
+      message: message,
+      timestamp: new Date().toISOString()
+    };
+    
+    if (!order.contract.messages) {
+      order.contract.messages = [];
+    }
+    
+    order.contract.messages.push(newMessage);
+    const updatedOrder = ordersDb.update(orderId, order);
+    
+    console.log('Message sent successfully');
+    res.json(updatedOrder);
+  } catch (error) {
+    console.error('Error in sendMessage:', error);
+    res.status(500).json({ error: error.message });
   }
-  
+}
   // Yangi: Mening takliflarim (haydovchi uchun)
   async getMyProposals(req, res) {
     try {

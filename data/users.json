@@ -36,9 +36,41 @@
     "phone": "991234567",
     "password": "11411141",
     "role": "client",
-    "token": "token_1777743858694_0.10975729784415611",
+    "token": "token_1777803084127_0.25618656669233575",
     "id": 4,
     "createdAt": "2026-05-02T17:18:07.570Z",
-    "updatedAt": "2026-05-02T17:44:18.695Z"
+    "updatedAt": "2026-05-03T10:11:24.127Z"
+  },
+  {
+    "name": "Bonu",
+    "email": "bonu11@gmail.com",
+    "phone": "9912345678",
+    "password": "12201220",
+    "role": "driver",
+    "token": "token_1777790092723_0.08416376389265345",
+    "id": 5,
+    "createdAt": "2026-05-03T06:34:37.630Z",
+    "updatedAt": "2026-05-03T06:34:52.723Z"
+  },
+  {
+    "name": "bahodir",
+    "email": "bahodir@gmail.com",
+    "phone": "994567114",
+    "password": "baxa1141",
+    "role": "driver",
+    "token": "token_1777790378839_0.2991929275188069",
+    "id": 6,
+    "createdAt": "2026-05-03T06:39:38.839Z"
+  },
+  {
+    "id": 44,
+    "name": "Admin User",
+    "email": "admin@yukchi.uz",
+    "phone": "998901234567",
+    "role": "admin",
+    "password": "admin123",
+    "token": "token_1777791194242_0.7129026846047379",
+    "createdAt": "2024-01-01T10:00:00Z",
+    "updatedAt": "2026-05-03T06:53:14.243Z"
   }
 ]

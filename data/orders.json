@@ -1,31 +1,5 @@
 [
   {
-    "id": 1,
-    "from": "Toshkent",
-    "to": "Samarqand",
-    "cargo": "Mebel",
-    "weight": "500 kg",
-    "price": 200000,
-    "description": "Ehtiyotkorlik bilan tashish kerak",
-    "date": "2024-01-15T10:00:00Z",
-    "status": "negotiation",
-    "userId": 1,
-    "driverId": null,
-    "contract": {
-      "id": 1777748564804,
-      "driverId": 3,
-      "clientId": 1,
-      "orderId": 1,
-      "price": 200000,
-      "terms": "asdasdasdsad",
-      "deliveryDate": "2026-05-21",
-      "status": "pending",
-      "createdAt": "2026-05-02T19:02:44.804Z",
-      "messages": []
-    },
-    "updatedAt": "2026-05-02T19:02:44.805Z"
-  },
-  {
     "from": "Buxoro",
     "to": "Toshkent",
     "cargo": "Oziq-ovqat",
@@ -60,9 +34,9 @@
     "price": 10000000,
     "description": "1 moshina olma bor ",
     "date": "2026-05-02T18:54:15.344Z",
-    "status": "negotiation",
+    "status": "completed",
     "userId": 4,
-    "driverId": null,
+    "driverId": 3,
     "contract": {
       "id": 1777748127391,
       "driverId": 3,
@@ -71,7 +45,7 @@
       "price": 10000000,
       "terms": "men eltib beraman\n",
       "deliveryDate": "2026-05-07",
-      "status": "pending",
+      "status": "accepted",
       "createdAt": "2026-05-02T18:55:27.391Z",
       "messages": [
         {
@@ -94,6 +68,51 @@
     },
     "id": 3,
     "createdAt": "2026-05-02T18:54:15.344Z",
-    "updatedAt": "2026-05-02T19:03:16.853Z"
+    "updatedAt": "2026-05-02T19:10:47.518Z"
+  },
+  {
+    "from": "Сурхондарё",
+    "to": "Минск",
+    "cargo": "Oziq-ovqat",
+    "weight": "1000",
+    "price": 2700,
+    "description": "Срочно Срочно Срочно Сурхондарё Минск \nНужен тент \nГруз пиёз 🧅 🧅 🧅 \nНаличными 2700$\n+998777444300",
+    "date": "2026-05-03T07:26:53.599Z",
+    "status": "pending",
+    "userId": 44,
+    "driverId": null,
+    "contract": null,
+    "id": 5,
+    "createdAt": "2026-05-03T07:26:53.599Z"
+  },
+  {
+    "from": "Сурхондарё",
+    "to": " Кострома ",
+    "cargo": "Oziq-ovqat",
+    "weight": "1000",
+    "price": 2600,
+    "description": "Срочно Срочно Срочно \n\nНужен тент \nГруз пиёз 🧅 🧅 🧅 \nНаличными 2600$\n+998777444300",
+    "date": "2026-05-03T07:30:30.605Z",
+    "status": "pending",
+    "userId": 44,
+    "driverId": null,
+    "contract": null,
+    "id": 6,
+    "createdAt": "2026-05-03T07:30:30.606Z"
+  },
+  {
+    "from": "TOSHKENT",
+    "to": "SURHANDARYO",
+    "cargo": "Boshqa",
+    "weight": "1000",
+    "price": 5000,
+    "description": "TOSHKENT   SURHANDARYO\n\n\nTENT  YOKI  REFF\n\n\nSROCHNA  \n\n\n776363633",
+    "date": "2026-05-03T07:32:22.804Z",
+    "status": "pending",
+    "userId": 44,
+    "driverId": null,
+    "contract": null,
+    "id": 7,
+    "createdAt": "2026-05-03T07:32:22.804Z"
   }
 ]

@@ -30,5 +30,20 @@
       "lat": 41.312345,
       "lng": 69.245678
     }
+  },
+  {
+    "id": 3,
+    "name": "bahodir",
+    "phone": "994567114",
+    "email": "bahodir@gmail.com",
+    "carType": "Man",
+    "carNumber": "80A245AA",
+    "pricePerKm": 8000,
+    "rating": 0,
+    "totalTrips": 0,
+    "available": true,
+    "completionRate": 0,
+    "experience": 0,
+    "createdAt": "2026-05-03T06:39:38.840Z"
   }
 ]
