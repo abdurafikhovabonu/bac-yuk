@@ -114,5 +114,20 @@
     "contract": null,
     "id": 7,
     "createdAt": "2026-05-03T07:32:22.804Z"
+  },
+  {
+    "from": "Samarqand",
+    "to": "Moskva",
+    "cargo": "Kiyim-kechak",
+    "weight": "500Kg",
+    "price": 20000,
+    "description": "Tezroq bitta Man moshina bo`lsa yaxshi",
+    "date": "2026-05-03T10:28:40.367Z",
+    "status": "pending",
+    "userId": 4,
+    "driverId": null,
+    "contract": null,
+    "id": 8,
+    "createdAt": "2026-05-03T10:28:40.368Z"
   }
 ]
