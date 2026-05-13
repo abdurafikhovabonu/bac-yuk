@@ -3,37 +3,36 @@ const router = express.Router();
 const orderController = require('../controllers/orderController');
 const authMiddleware = require('../middleware/authMiddleware');
 
-// Barcha routelar auth middleware dan o'tishi kerak
 router.use(authMiddleware);
 
-// GET /api/orders - barcha buyurtmalar/yuklar
-router.get('/', orderController.getAll);
+// GET /api/orders
+router.get('/', orderController.getAll.bind(orderController));
 
-// GET /api/orders/my-proposals - haydovchining takliflari
-router.get('/my-proposals', orderController.getMyProposals);
+// GET /api/orders/my-proposals - Haydovchining takliflari
+router.get('/my-proposals', orderController.getMyProposals.bind(orderController));
 
-// POST /api/orders - yangi buyurtma/yuk
-router.post('/', orderController.create);
+// GET /api/orders/driver-proposals - Haydovchining taklif qilganlari
+router.get('/driver-proposals', orderController.getDriverProposals.bind(orderController));
 
-// GET /api/orders/:id - bitta buyurtma
-router.get('/:id', orderController.getById);
+// GET /api/orders/:id
+router.get('/:id', orderController.getById.bind(orderController));
 
-// PUT /api/orders/:id - buyurtmani yangilash
-router.put('/:id', orderController.update);
+// POST /api/orders
+router.post('/', orderController.create.bind(orderController));
 
-// DELETE /api/orders/:id - buyurtmani o'chirish
-router.delete('/:id', orderController.delete);
+// PUT /api/orders/:id
+router.put('/:id', orderController.update.bind(orderController));
 
-// POST /api/orders/:id/assign-driver - haydovchi tayinlash
-router.post('/:id/assign-driver', orderController.assignDriver);
+// DELETE /api/orders/:id
+router.delete('/:id', orderController.delete.bind(orderController));
 
-// POST /api/orders/:id/contract - shartnoma tuzish
-router.post('/:id/contract', orderController.createContract);
+// POST /api/orders/:id/contract
+router.post('/:id/contract', orderController.createContract.bind(orderController));
 
-// POST /api/orders/:id/contract/accept - shartnomani qabul qilish
-router.post('/:id/contract/accept', orderController.acceptContract);
+// POST /api/orders/:id/contract/accept
+router.post('/:id/contract/accept', orderController.acceptContract.bind(orderController));
 
-// POST /api/orders/:id/contract/message - xabar yuborish
-router.post('/:id/contract/message', orderController.sendMessage);
+// POST /api/orders/:id/contract/message
+router.post('/:id/contract/message', orderController.sendMessage.bind(orderController));
 
 module.exports = router;

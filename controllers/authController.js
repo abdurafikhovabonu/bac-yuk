@@ -1,55 +1,45 @@
-const FileDb = require('../utils/fileDb');
-const usersDb = new FileDb('users.json');
-const driversDb = new FileDb('drivers.json');
+const User = require('../models/User');
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
 
 class AuthController {
   async register(req, res) {
     try {
       const { name, email, phone, password, role, carType, carNumber, pricePerKm } = req.body;
       
-      // Check if user exists
-      const existingUser = usersDb.findOne(u => u.email === email);
+      const existingUser = await User.findOne({ email });
       if (existingUser) {
         return res.status(400).json({ error: 'User already exists' });
       }
       
-      // Create new user
-      const newUser = usersDb.create({
+      const hashedPassword = await bcrypt.hash(password, 10);
+      
+      const user = await User.create({
         name,
         email,
         phone,
-        password,
+        password: hashedPassword,
         role: role || 'client',
-        token: `token_${Date.now()}_${Math.random()}`
+        carType,
+        carNumber,
+        pricePerKm
       });
       
-      // If role is driver, save car info to drivers.json
-      if (role === 'driver') {
-        const newDriver = driversDb.create({
-          id: newUser.id,
-          name: name,
-          phone: phone,
-          email: email,
-          carType: carType || '',
-          carNumber: carNumber || '',
-          pricePerKm: parseInt(pricePerKm) || 0,
-          rating: 0,
-          totalTrips: 0,
-          available: true,
-          completionRate: 0,
-          experience: 0,
-          createdAt: new Date().toISOString()
-        });
-        console.log('Driver created:', newDriver);
-      }
+      const token = jwt.sign(
+        { id: user._id, role: user.role }, 
+        process.env.JWT_SECRET || 'secret',
+        { expiresIn: '7d' }
+      );
       
-      // Remove password from response
-      const { password: _, ...userWithoutPassword } = newUser;
+      user.token = token;
+      await user.save();
+      
+      const { password: _, ...userData } = user.toObject();
       
       res.status(201).json({
         message: 'User created successfully',
-        user: userWithoutPassword,
-        token: newUser.token
+        user: userData,
+        token
       });
     } catch (error) {
       console.error('Register error:', error);
@@ -61,69 +51,45 @@ class AuthController {
     try {
       const { email, password } = req.body;
       
-      const user = usersDb.findOne(u => u.email === email && u.password === password);
-      
+      const user = await User.findOne({ email });
       if (!user) {
         return res.status(401).json({ error: 'Invalid credentials' });
       }
       
-      // Update token
-      const updatedUser = usersDb.update(user.id, {
-        token: `token_${Date.now()}_${Math.random()}`
-      });
-      
-      // If driver, get car info from drivers.json
-      let userData = { ...updatedUser };
-      if (user.role === 'driver') {
-        const driverInfo = driversDb.findOne(d => d.id === user.id);
-        if (driverInfo) {
-          userData = {
-            ...userData,
-            carType: driverInfo.carType,
-            carNumber: driverInfo.carNumber,
-            pricePerKm: driverInfo.pricePerKm,
-            rating: driverInfo.rating,
-            totalTrips: driverInfo.totalTrips,
-            available: driverInfo.available
-          };
-        }
+      const isMatch = await bcrypt.compare(password, user.password);
+      if (!isMatch) {
+        return res.status(401).json({ error: 'Invalid credentials' });
       }
       
-      const { password: _, ...userWithoutPassword } = userData;
+      const token = jwt.sign(
+        { id: user._id, role: user.role }, 
+        process.env.JWT_SECRET || 'secret',
+        { expiresIn: '7d' }
+      );
+      
+      user.token = token;
+      await user.save();
+      
+      const { password: _, ...userData } = user.toObject();
       
       res.json({
         message: 'Login successful',
-        user: userWithoutPassword,
-        token: updatedUser.token
+        user: userData,
+        token
       });
     } catch (error) {
+      console.error('Login error:', error);
       res.status(500).json({ error: error.message });
     }
   }
   
   async getMe(req, res) {
     try {
-      const user = usersDb.findById(req.user.id);
-      
-      // If driver, get car info
-      let userData = { ...user };
-      if (user.role === 'driver') {
-        const driverInfo = driversDb.findOne(d => d.id === user.id);
-        if (driverInfo) {
-          userData = {
-            ...userData,
-            carType: driverInfo.carType,
-            carNumber: driverInfo.carNumber,
-            pricePerKm: driverInfo.pricePerKm,
-            rating: driverInfo.rating,
-            totalTrips: driverInfo.totalTrips,
-            available: driverInfo.available
-          };
-        }
+      const user = await User.findById(req.user.id).select('-password');
+      if (!user) {
+        return res.status(404).json({ error: 'User not found' });
       }
-      
-      const { password: _, ...userWithoutPassword } = userData;
-      res.json(userWithoutPassword);
+      res.json(user);
     } catch (error) {
       res.status(500).json({ error: error.message });
     }

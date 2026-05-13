@@ -1,75 +1,32 @@
-const FileDb = require('../utils/fileDb');
-const ordersDb = new FileDb('orders.json');
-const driversDb = new FileDb('drivers.json');
-const usersDb = new FileDb('users.json');
+const Order = require('../models/Order');
+const User = require('../models/User');
+const mongoose = require('mongoose');
 
 class OrderController {
   async getAll(req, res) {
     try {
-      let orders = ordersDb.findAll();
+      let query = {};
       
-      // Rolga qarab filtrlash
       if (req.user.role === 'driver') {
-        orders = orders.filter(o => o.status === 'pending');
+        // Haydovchiga barcha pending yuklarni ko'rsatish
+        query = { status: 'pending' };
       } else if (req.user.role === 'client') {
-        orders = orders.filter(o => o.userId === req.user.id);
+        // Mijozga faqat o'zining buyurtmalarini ko'rsatish
+        query = { userId: req.user._id };
       }
       
-      // Ma'lumotlarni boyitish
+      const orders = await Order.find(query)
+        .sort({ createdAt: -1 }) // Eng oxirgi qo'shilgan birinchi
+        .populate('userId', 'name phone email')
+        .populate('driverId', 'name phone carType carNumber pricePerKm rating totalTrips');
+      
       const enrichedOrders = orders.map(order => {
-        const enrichedOrder = { ...order };
-        
-        // Mijoz ma'lumotlari
-        if (enrichedOrder.userId) {
-          const user = usersDb.findById(enrichedOrder.userId);
-          if (user) {
-            enrichedOrder.client = {
-              id: user.id,
-              name: user.name,
-              phone: user.phone,
-              email: user.email
-            };
-          }
+        const enriched = order.toObject();
+        if (enriched.userId) {
+          enriched.client = enriched.userId;
+          delete enriched.userId;
         }
-        
-        // Haydovchi ma'lumotlari - driverId orqali
-        if (enrichedOrder.driverId) {
-          const driver = driversDb.findById(enrichedOrder.driverId);
-          if (driver) {
-            enrichedOrder.driver = {
-              id: driver.id,
-              name: driver.name,
-              phone: driver.phone,
-              email: driver.email,
-              carType: driver.carType,
-              carNumber: driver.carNumber,
-              pricePerKm: driver.pricePerKm,
-              rating: driver.rating || 4.5,
-              totalTrips: driver.totalTrips || 0
-            };
-          }
-        }
-        
-        // Contract orqali haydovchi ma'lumotlari (agar driverId yo'q bo'lsa)
-        if (enrichedOrder.contract && enrichedOrder.contract.driverId && !enrichedOrder.driverId) {
-          const driver = driversDb.findById(enrichedOrder.contract.driverId);
-          if (driver) {
-            enrichedOrder.driver = {
-              id: driver.id,
-              name: driver.name,
-              phone: driver.phone,
-              email: driver.email,
-              carType: driver.carType,
-              carNumber: driver.carNumber,
-              pricePerKm: driver.pricePerKm,
-              rating: driver.rating || 4.5,
-              totalTrips: driver.totalTrips || 0
-            };
-            enrichedOrder.driverId = driver.id;
-          }
-        }
-        
-        return enrichedOrder;
+        return enriched;
       });
       
       res.json(enrichedOrders);
@@ -79,111 +36,76 @@ class OrderController {
     }
   }
   
-  async getById(req, res) {
-    try {
-      const order = ordersDb.findById(parseInt(req.params.id));
-      if (!order) {
-        return res.status(404).json({ error: 'Order not found' });
-      }
-      
-      const enrichedOrder = { ...order };
-      
-      // Mijoz ma'lumotlari
-      if (enrichedOrder.userId) {
-        const user = usersDb.findById(enrichedOrder.userId);
-        if (user) {
-          enrichedOrder.client = {
-            id: user.id,
-            name: user.name,
-            phone: user.phone,
-            email: user.email
-          };
-        }
-      }
-      
-      // Haydovchi ma'lumotlari - driverId orqali
-      if (enrichedOrder.driverId) {
-        const driver = driversDb.findById(enrichedOrder.driverId);
-        if (driver) {
-          enrichedOrder.driver = {
-            id: driver.id,
-            name: driver.name,
-            phone: driver.phone,
-            email: driver.email,
-            carType: driver.carType,
-            carNumber: driver.carNumber,
-            pricePerKm: driver.pricePerKm,
-            rating: driver.rating || 4.5,
-            totalTrips: driver.totalTrips || 0
-          };
-        }
-      }
-      
-      // Contract orqali haydovchi ma'lumotlari
-      if (enrichedOrder.contract && enrichedOrder.contract.driverId && !enrichedOrder.driverId) {
-        const driver = driversDb.findById(enrichedOrder.contract.driverId);
-        if (driver) {
-          enrichedOrder.driver = {
-            id: driver.id,
-            name: driver.name,
-            phone: driver.phone,
-            email: driver.email,
-            carType: driver.carType,
-            carNumber: driver.carNumber,
-            pricePerKm: driver.pricePerKm,
-            rating: driver.rating || 4.5,
-            totalTrips: driver.totalTrips || 0
-          };
-          enrichedOrder.driverId = driver.id;
-        }
-      }
-      
-      // Agar contract mavjud bo'lsa va driverId mavjud bo'lsa, driver ma'lumotlarini yangilash
-      if (enrichedOrder.contract && enrichedOrder.contract.driverId && enrichedOrder.driverId) {
-        const driver = driversDb.findById(enrichedOrder.contract.driverId);
-        if (driver && (!enrichedOrder.driver || enrichedOrder.driver.id !== driver.id)) {
-          enrichedOrder.driver = {
-            id: driver.id,
-            name: driver.name,
-            phone: driver.phone,
-            email: driver.email,
-            carType: driver.carType,
-            carNumber: driver.carNumber,
-            pricePerKm: driver.pricePerKm,
-            rating: driver.rating || 4.5,
-            totalTrips: driver.totalTrips || 0
-          };
-        }
-      }
-      
-      res.json(enrichedOrder);
-    } catch (error) {
-      console.error('Error in getById:', error);
-      res.status(500).json({ error: error.message });
+async getById(req, res) {
+  try {
+    const { id } = req.params;
+    
+    console.log('=== GET BY ID ===');
+    console.log('Order ID:', id);
+    
+    // ID validatsiyasi
+    if (!id || id === 'undefined') {
+      console.log('Invalid ID format');
+      return res.status(400).json({ error: 'Invalid order ID format' });
     }
+    
+    // ObjectId validatsiyasi
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      console.log('Not a valid ObjectId:', id);
+      return res.status(400).json({ error: 'Invalid order ID format' });
+    }
+    
+    const order = await Order.findById(id)
+      .populate('userId', 'name phone email')
+      .populate('driverId', 'name phone carType carNumber pricePerKm rating totalTrips');
+    
+    console.log('Order found:', order ? 'YES' : 'NO');
+    
+    if (!order) {
+      return res.status(404).json({ error: 'Order not found' });
+    }
+    
+    const enriched = order.toObject();
+    if (enriched.userId) {
+      enriched.client = enriched.userId;
+      delete enriched.userId;
+    }
+    
+    console.log('Sending response with client data');
+    res.json(enriched);
+  } catch (error) {
+    console.error('Error in getById:', error);
+    res.status(500).json({ error: error.message });
   }
-  
+}
   async create(req, res) {
     try {
-      const { from, to, cargo, weight, price, description, date, phone } = req.body;
+      const { from, to, cargo, weight, price, description, phone } = req.body;
       
-      const newOrder = ordersDb.create({
+      const newOrder = await Order.create({
         from,
         to,
         cargo,
         weight,
         price: parseInt(price) || 0,
         description: description || '',
-        date: date || new Date().toISOString(),
         status: 'pending',
-        userId: req.user.id,
-        driverId: null,
-        contract: null,
-        phone: phone || req.user.phone || '',
-        createdAt: new Date().toISOString()
+        userId: req.user._id,
+        phone: phone || req.user.phone,
+        createdAt: new Date()
       });
       
-      res.status(201).json(newOrder);
+      // Yangi yaratilgan orderni populate qilib qaytarish
+      const populatedOrder = await Order.findById(newOrder._id)
+        .populate('userId', 'name phone email');
+      
+      const result = populatedOrder.toObject();
+      if (result.userId) {
+        result.client = result.userId;
+        delete result.userId;
+      }
+      
+      res.status(201).json(result);
     } catch (error) {
       console.error('Error in create:', error);
       res.status(500).json({ error: error.message });
@@ -192,20 +114,36 @@ class OrderController {
   
   async update(req, res) {
     try {
-      const orderId = parseInt(req.params.id);
-      const order = ordersDb.findById(orderId);
+      const { id } = req.params;
       
+      if (!mongoose.Types.ObjectId.isValid(id)) {
+        return res.status(400).json({ error: 'Invalid order ID format' });
+      }
+      
+      const order = await Order.findById(id);
       if (!order) {
         return res.status(404).json({ error: 'Order not found' });
       }
       
-      // Check permissions
-      if (order.userId !== req.user.id && req.user.role !== 'admin') {
+      // Ruxsatni tekshirish
+      if (order.userId.toString() !== req.user._id.toString() && req.user.role !== 'admin') {
         return res.status(403).json({ error: 'Unauthorized' });
       }
       
-      const updatedOrder = ordersDb.update(orderId, req.body);
-      res.json(updatedOrder);
+      const updatedOrder = await Order.findByIdAndUpdate(
+        id,
+        { ...req.body, updatedAt: new Date() },
+        { new: true, runValidators: true }
+      ).populate('userId', 'name phone email')
+        .populate('driverId', 'name phone carType carNumber pricePerKm rating');
+      
+      const enriched = updatedOrder.toObject();
+      if (enriched.userId) {
+        enriched.client = enriched.userId;
+        delete enriched.userId;
+      }
+      
+      res.json(enriched);
     } catch (error) {
       console.error('Error in update:', error);
       res.status(500).json({ error: error.message });
@@ -214,19 +152,22 @@ class OrderController {
   
   async delete(req, res) {
     try {
-      const orderId = parseInt(req.params.id);
-      const order = ordersDb.findById(orderId);
+      const { id } = req.params;
       
+      if (!mongoose.Types.ObjectId.isValid(id)) {
+        return res.status(400).json({ error: 'Invalid order ID format' });
+      }
+      
+      const order = await Order.findById(id);
       if (!order) {
         return res.status(404).json({ error: 'Order not found' });
       }
       
-      // Check permissions
-      if (order.userId !== req.user.id && req.user.role !== 'admin') {
+      if (order.userId.toString() !== req.user._id.toString() && req.user.role !== 'admin') {
         return res.status(403).json({ error: 'Unauthorized' });
       }
       
-      ordersDb.delete(orderId);
+      await Order.findByIdAndDelete(id);
       res.json({ message: 'Order deleted successfully' });
     } catch (error) {
       console.error('Error in delete:', error);
@@ -234,78 +175,56 @@ class OrderController {
     }
   }
   
-  async assignDriver(req, res) {
-    try {
-      const { driverId } = req.body;
-      const orderId = parseInt(req.params.id);
-      
-      const order = ordersDb.findById(orderId);
-      if (!order) {
-        return res.status(404).json({ error: 'Order not found' });
-      }
-      
-      const driver = driversDb.findById(parseInt(driverId));
-      if (!driver) {
-        return res.status(404).json({ error: 'Driver not found' });
-      }
-      
-      const updatedOrder = ordersDb.update(orderId, {
-        driverId: parseInt(driverId),
-        status: 'accepted',
-        assignedAt: new Date().toISOString(),
-        driver: {
-          id: driver.id,
-          name: driver.name,
-          phone: driver.phone,
-          carType: driver.carType,
-          carNumber: driver.carNumber,
-          pricePerKm: driver.pricePerKm,
-          rating: driver.rating
-        }
-      });
-      
-      res.json(updatedOrder);
-    } catch (error) {
-      console.error('Error in assignDriver:', error);
-      res.status(500).json({ error: error.message });
-    }
-  }
-  
   async createContract(req, res) {
     try {
-      const orderId = parseInt(req.params.id);
-      const { price, terms, deliveryDate } = req.body;
+      const { id } = req.params;
       
-      const order = ordersDb.findById(orderId);
+      if (!mongoose.Types.ObjectId.isValid(id)) {
+        return res.status(400).json({ error: 'Invalid order ID format' });
+      }
+      
+      const order = await Order.findById(id);
       if (!order) {
         return res.status(404).json({ error: 'Order not found' });
       }
       
-      const driver = driversDb.findById(req.user.id);
+      const { price, terms, deliveryDate } = req.body;
+      const driver = await User.findById(req.user._id);
       
       const contract = {
-        id: Date.now(),
-        driverId: req.user.id,
+        driverId: req.user._id,
         driverName: req.user.name,
         driverPhone: req.user.phone,
         carType: driver?.carType || '',
         carNumber: driver?.carNumber || '',
         clientId: order.userId,
-        orderId: orderId,
         price: parseInt(price),
         terms: terms || '',
-        deliveryDate: deliveryDate,
+        deliveryDate: deliveryDate ? new Date(deliveryDate) : null,
         status: 'pending',
-        createdAt: new Date().toISOString(),
-        messages: []
+        messages: [],
+        createdAt: new Date()
       };
       
-      const updatedOrder = ordersDb.update(orderId, {
-        contract: contract,
-        status: 'negotiation'
-      });
+      order.contract = contract;
+      order.status = 'negotiation';
+      order.driverId = req.user._id;
+      order.updatedAt = new Date();
       
-      res.json(updatedOrder);
+      await order.save();
+      
+      // Populate qilib qaytarish
+      const populatedOrder = await Order.findById(id)
+        .populate('userId', 'name phone email')
+        .populate('driverId', 'name phone carType carNumber pricePerKm rating');
+      
+      const enriched = populatedOrder.toObject();
+      if (enriched.userId) {
+        enriched.client = enriched.userId;
+        delete enriched.userId;
+      }
+      
+      res.json(enriched);
     } catch (error) {
       console.error('Error in createContract:', error);
       res.status(500).json({ error: error.message });
@@ -314,50 +233,41 @@ class OrderController {
   
   async acceptContract(req, res) {
     try {
-      const orderId = parseInt(req.params.id);
+      const { id } = req.params;
       
-      const order = ordersDb.findById(orderId);
+      if (!mongoose.Types.ObjectId.isValid(id)) {
+        return res.status(400).json({ error: 'Invalid order ID format' });
+      }
+      
+      const order = await Order.findById(id);
       if (!order || !order.contract) {
         return res.status(404).json({ error: 'Contract not found' });
       }
       
-      // Haydovchi ma'lumotlarini olish
-      const driver = driversDb.findById(order.contract.driverId);
+      // Faqat mijoz yoki admin qabul qilishi mumkin
+      if (order.userId.toString() !== req.user._id.toString() && req.user.role !== 'admin') {
+        return res.status(403).json({ error: 'Unauthorized' });
+      }
       
-      // Contract ma'lumotlarini asosiy buyurtmaga ko'chirish
       order.contract.status = 'accepted';
       order.status = 'accepted';
       order.driverId = order.contract.driverId;
       order.price = order.contract.price;
-      order.assignedAt = new Date().toISOString();
+      order.updatedAt = new Date();
       
-      // Driver ma'lumotlarini qo'shish
-      if (driver) {
-        order.driver = {
-          id: driver.id,
-          name: driver.name,
-          phone: driver.phone,
-          email: driver.email,
-          carType: driver.carType,
-          carNumber: driver.carNumber,
-          pricePerKm: driver.pricePerKm,
-          rating: driver.rating || 4.5,
-          totalTrips: driver.totalTrips || 0
-        };
-      } else {
-        order.driver = {
-          id: order.contract.driverId,
-          name: order.contract.driverName || 'Haydovchi',
-          phone: order.contract.driverPhone || '',
-          carType: order.contract.carType || '',
-          carNumber: order.contract.carNumber || '',
-          pricePerKm: order.contract.price || 0
-        };
+      await order.save();
+      
+      const populatedOrder = await Order.findById(id)
+        .populate('userId', 'name phone email')
+        .populate('driverId', 'name phone carType carNumber pricePerKm rating');
+      
+      const enriched = populatedOrder.toObject();
+      if (enriched.userId) {
+        enriched.client = enriched.userId;
+        delete enriched.userId;
       }
       
-      const updatedOrder = ordersDb.update(orderId, order);
-      
-      res.json(updatedOrder);
+      res.json(enriched);
     } catch (error) {
       console.error('Error in acceptContract:', error);
       res.status(500).json({ error: error.message });
@@ -366,28 +276,25 @@ class OrderController {
   
   async sendMessage(req, res) {
     try {
-      const orderId = parseInt(req.params.id);
+      const { id } = req.params;
       const { message } = req.body;
       
-      console.log('Sending message to order:', orderId);
-      console.log('Message:', message);
-      
-      const order = ordersDb.findById(orderId);
-      if (!order) {
-        return res.status(404).json({ error: 'Order not found' });
+      if (!mongoose.Types.ObjectId.isValid(id)) {
+        return res.status(400).json({ error: 'Invalid order ID format' });
       }
       
-      if (!order.contract) {
+      const order = await Order.findById(id);
+      if (!order || !order.contract) {
         return res.status(404).json({ error: 'Contract not found' });
       }
       
       const newMessage = {
-        id: Date.now(),
-        userId: req.user.id,
+        id: new mongoose.Types.ObjectId(),
+        userId: req.user._id,
         userName: req.user.name,
         userRole: req.user.role,
         message: message,
-        timestamp: new Date().toISOString()
+        timestamp: new Date()
       };
       
       if (!order.contract.messages) {
@@ -395,10 +302,10 @@ class OrderController {
       }
       
       order.contract.messages.push(newMessage);
-      const updatedOrder = ordersDb.update(orderId, order);
+      order.updatedAt = new Date();
+      await order.save();
       
-      console.log('Message sent successfully');
-      res.json(updatedOrder);
+      res.json(order);
     } catch (error) {
       console.error('Error in sendMessage:', error);
       res.status(500).json({ error: error.message });
@@ -407,26 +314,81 @@ class OrderController {
   
   async getMyProposals(req, res) {
     try {
-      const allOrders = ordersDb.findAll();
-      const proposals = allOrders.filter(order => 
-        order.contract && order.contract.driverId === req.user.id
-      ).map(order => {
-        // Mijoz ma'lumotlarini qo'shish
-        if (order.userId) {
-          const user = usersDb.findById(order.userId);
-          if (user) {
-            order.client = {
-              id: user.id,
-              name: user.name,
-              phone: user.phone
-            };
-          }
+      console.log('=== GET MY PROPOSALS ===');
+      console.log('Driver ID:', req.user._id);
+      console.log('Driver role:', req.user.role);
+      
+      // Haydovchi taklif qilgan barcha buyurtmalar
+      const proposals = await Order.find({
+        $or: [
+          { driverId: req.user._id },
+          { 'contract.driverId': req.user._id }
+        ]
+      })
+      .sort({ createdAt: -1 })
+      .populate('userId', 'name phone email');
+      
+      console.log(`Found ${proposals.length} proposals`);
+      
+      const enriched = proposals.map(proposal => {
+        const prop = proposal.toObject();
+        if (prop.userId) {
+          prop.client = prop.userId;
+          delete prop.userId;
         }
-        return order;
+        return prop;
       });
-      res.json(proposals);
+      
+      res.json(enriched);
     } catch (error) {
       console.error('Error in getMyProposals:', error);
+      res.status(500).json({ error: error.message });
+    }
+  }
+  
+  // getMyProposals uchun alohida route (GET /api/orders/my-proposals)
+  async getMyProposalsOnly(req, res) {
+    try {
+      const proposals = await Order.find({ 
+        driverId: req.user._id 
+      }).populate('userId', 'name phone email');
+      
+      const enriched = proposals.map(p => {
+        const prop = p.toObject();
+        if (prop.userId) {
+          prop.client = prop.userId;
+          delete prop.userId;
+        }
+        return prop;
+      });
+      
+      res.json(enriched);
+    } catch (error) {
+      console.error('Error in getMyProposalsOnly:', error);
+      res.status(500).json({ error: error.message });
+    }
+  }
+  
+  // Haydovchi taklif qilgan orderlarni olish
+  async getDriverProposals(req, res) {
+    try {
+      const proposals = await Order.find({
+        'contract.driverId': req.user._id,
+        status: 'negotiation'
+      }).populate('userId', 'name phone email');
+      
+      const enriched = proposals.map(p => {
+        const prop = p.toObject();
+        if (prop.userId) {
+          prop.client = prop.userId;
+          delete prop.userId;
+        }
+        return prop;
+      });
+      
+      res.json(enriched);
+    } catch (error) {
+      console.error('Error in getDriverProposals:', error);
       res.status(500).json({ error: error.message });
     }
   }

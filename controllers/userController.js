@@ -1,31 +1,69 @@
-const FileDb = require('../utils/fileDb');
-const usersDb = new FileDb('users.json');
+const User = require('../models/User');
 
 class UserController {
   async getAll(req, res) {
     try {
-      const users = usersDb.findAll();
-      // Remove passwords
-      const usersWithoutPasswords = users.map(user => {
-        const { password, ...userWithoutPassword } = user;
-        return userWithoutPassword;
-      });
-      res.json(usersWithoutPasswords);
+      const users = await User.find().select('-password -token');
+      res.json(users);
     } catch (error) {
+      console.error('Error in getAll:', error);
       res.status(500).json({ error: error.message });
     }
   }
   
   async getById(req, res) {
     try {
-      const user = usersDb.findById(req.params.id);
+      const user = await User.findById(req.params.id).select('-password -token');
+      if (!user) {
+        return res.status(404).json({ error: 'User not found' });
+      }
+      res.json(user);
+    } catch (error) {
+      console.error('Error in getById:', error);
+      res.status(500).json({ error: error.message });
+    }
+  }
+  
+  async updateRole(req, res) {
+    try {
+      const { role } = req.body;
+      const user = await User.findById(req.params.id);
+      
       if (!user) {
         return res.status(404).json({ error: 'User not found' });
       }
       
-      const { password, ...userWithoutPassword } = user;
-      res.json(userWithoutPassword);
+      if (req.user.role !== 'admin') {
+        return res.status(403).json({ error: 'Unauthorized' });
+      }
+      
+      user.role = role;
+      user.updatedAt = new Date();
+      await user.save();
+      
+      const { password, token, ...userData } = user.toObject();
+      res.json(userData);
     } catch (error) {
+      console.error('Error in updateRole:', error);
+      res.status(500).json({ error: error.message });
+    }
+  }
+  
+  async delete(req, res) {
+    try {
+      const user = await User.findById(req.params.id);
+      if (!user) {
+        return res.status(404).json({ error: 'User not found' });
+      }
+      
+      if (req.user.role !== 'admin') {
+        return res.status(403).json({ error: 'Unauthorized' });
+      }
+      
+      await User.findByIdAndDelete(req.params.id);
+      res.json({ message: 'User deleted successfully' });
+    } catch (error) {
+      console.error('Error in delete:', error);
       res.status(500).json({ error: error.message });
     }
   }
