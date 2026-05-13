@@ -36,48 +36,59 @@ class OrderController {
     }
   }
   
-async getById(req, res) {
-  try {
-    const { id } = req.params;
-    
-    console.log('=== GET BY ID ===');
-    console.log('Order ID:', id);
-    
-    // ID validatsiyasi
-    if (!id || id === 'undefined') {
-      console.log('Invalid ID format');
-      return res.status(400).json({ error: 'Invalid order ID format' });
+  async getById(req, res) {
+    try {
+      const { id } = req.params;
+
+      if (!id || id === 'undefined') {
+        return res.status(400).json({ error: 'Invalid order ID format' });
+      }
+
+      if (!mongoose.Types.ObjectId.isValid(id)) {
+        return res.status(400).json({ error: 'Invalid order ID format' });
+      }
+
+      const order = await Order.findById(id)
+        .populate('userId', 'name phone email')
+        .populate('driverId', 'name phone carType carNumber pricePerKm rating totalTrips');
+
+      if (!order) {
+        return res.status(404).json({ error: 'Order not found' });
+      }
+
+      const uid = req.user._id.toString();
+      const ownerId = order.userId?._id?.toString?.() || order.userId?.toString?.();
+      const assignedDriverId = order.driverId?._id?.toString?.() || order.driverId?.toString?.();
+      const contractDriverId = order.contract?.driverId?.toString?.();
+
+      const isOwner = ownerId === uid;
+      const isAssignedDriver = assignedDriverId === uid;
+      const isContractDriver = contractDriverId === uid;
+      const isDriverBrowsingPending =
+        req.user.role === 'driver' && order.status === 'pending';
+
+      if (
+        req.user.role !== 'admin' &&
+        !isOwner &&
+        !isAssignedDriver &&
+        !isContractDriver &&
+        !isDriverBrowsingPending
+      ) {
+        return res.status(403).json({ error: 'Unauthorized' });
+      }
+
+      const enriched = order.toObject();
+      if (enriched.userId) {
+        enriched.client = enriched.userId;
+        delete enriched.userId;
+      }
+
+      res.json(enriched);
+    } catch (error) {
+      console.error('Error in getById:', error);
+      res.status(500).json({ error: error.message });
     }
-    
-    // ObjectId validatsiyasi
-    if (!mongoose.Types.ObjectId.isValid(id)) {
-      console.log('Not a valid ObjectId:', id);
-      return res.status(400).json({ error: 'Invalid order ID format' });
-    }
-    
-    const order = await Order.findById(id)
-      .populate('userId', 'name phone email')
-      .populate('driverId', 'name phone carType carNumber pricePerKm rating totalTrips');
-    
-    console.log('Order found:', order ? 'YES' : 'NO');
-    
-    if (!order) {
-      return res.status(404).json({ error: 'Order not found' });
-    }
-    
-    const enriched = order.toObject();
-    if (enriched.userId) {
-      enriched.client = enriched.userId;
-      delete enriched.userId;
-    }
-    
-    console.log('Sending response with client data');
-    res.json(enriched);
-  } catch (error) {
-    console.error('Error in getById:', error);
-    res.status(500).json({ error: error.message });
   }
-}
   async create(req, res) {
     try {
       const { from, to, cargo, weight, price, description, phone } = req.body;
@@ -124,15 +135,27 @@ async getById(req, res) {
       if (!order) {
         return res.status(404).json({ error: 'Order not found' });
       }
-      
-      // Ruxsatni tekshirish
-      if (order.userId.toString() !== req.user._id.toString() && req.user.role !== 'admin') {
+
+      const uid = req.user._id.toString();
+      const isOwner = order.userId.toString() === uid;
+      const isAdmin = req.user.role === 'admin';
+      const canDriverWithdraw =
+        req.user.role === 'driver' &&
+        order.status === 'negotiation' &&
+        order.contract?.driverId?.toString() === uid;
+
+      if (!isOwner && !isAdmin && !canDriverWithdraw) {
         return res.status(403).json({ error: 'Unauthorized' });
       }
-      
+
+      const updatePayload =
+        canDriverWithdraw && !isOwner && !isAdmin
+          ? { status: 'pending', contract: null, driverId: null, updatedAt: new Date() }
+          : { ...req.body, updatedAt: new Date() };
+
       const updatedOrder = await Order.findByIdAndUpdate(
         id,
-        { ...req.body, updatedAt: new Date() },
+        updatePayload,
         { new: true, runValidators: true }
       ).populate('userId', 'name phone email')
         .populate('driverId', 'name phone carType carNumber pricePerKm rating');
@@ -187,8 +210,25 @@ async getById(req, res) {
       if (!order) {
         return res.status(404).json({ error: 'Order not found' });
       }
-      
+
+      if (req.user.role !== 'driver') {
+        return res.status(403).json({ error: 'Only drivers can submit proposals' });
+      }
+
+      if (order.userId.toString() === req.user._id.toString()) {
+        return res.status(400).json({ error: 'Cannot propose on your own order' });
+      }
+
+      if (!['pending', 'negotiation'].includes(order.status)) {
+        return res.status(400).json({ error: 'This order is not open for proposals' });
+      }
+
       const { price, terms, deliveryDate } = req.body;
+      const priceNum = parseInt(String(price), 10);
+      if (Number.isNaN(priceNum) || priceNum < 0) {
+        return res.status(400).json({ error: 'Valid price is required' });
+      }
+
       const driver = await User.findById(req.user._id);
       
       const contract = {
@@ -198,7 +238,7 @@ async getById(req, res) {
         carType: driver?.carType || '',
         carNumber: driver?.carNumber || '',
         clientId: order.userId,
-        price: parseInt(price),
+        price: priceNum,
         terms: terms || '',
         deliveryDate: deliveryDate ? new Date(deliveryDate) : null,
         status: 'pending',
@@ -287,25 +327,50 @@ async getById(req, res) {
       if (!order || !order.contract) {
         return res.status(404).json({ error: 'Contract not found' });
       }
-      
+
+      const uid = req.user._id.toString();
+      const ownerId = order.userId.toString();
+      const contractDriverId = order.contract.driverId?.toString?.();
+      const isParticipant =
+        ownerId === uid ||
+        contractDriverId === uid ||
+        req.user.role === 'admin';
+
+      if (!isParticipant) {
+        return res.status(403).json({ error: 'Unauthorized' });
+      }
+
+      if (typeof message !== 'string' || !message.trim()) {
+        return res.status(400).json({ error: 'Message is required' });
+      }
+
       const newMessage = {
-        id: new mongoose.Types.ObjectId(),
         userId: req.user._id,
         userName: req.user.name,
         userRole: req.user.role,
-        message: message,
+        message: message.trim(),
         timestamp: new Date()
       };
-      
+
       if (!order.contract.messages) {
         order.contract.messages = [];
       }
-      
+
       order.contract.messages.push(newMessage);
       order.updatedAt = new Date();
       await order.save();
-      
-      res.json(order);
+
+      const populatedOrder = await Order.findById(id)
+        .populate('userId', 'name phone email')
+        .populate('driverId', 'name phone carType carNumber pricePerKm rating');
+
+      const enriched = populatedOrder.toObject();
+      if (enriched.userId) {
+        enriched.client = enriched.userId;
+        delete enriched.userId;
+      }
+
+      res.json(enriched);
     } catch (error) {
       console.error('Error in sendMessage:', error);
       res.status(500).json({ error: error.message });
@@ -314,11 +379,10 @@ async getById(req, res) {
   
   async getMyProposals(req, res) {
     try {
-      console.log('=== GET MY PROPOSALS ===');
-      console.log('Driver ID:', req.user._id);
-      console.log('Driver role:', req.user.role);
-      
-      // Haydovchi taklif qilgan barcha buyurtmalar
+      if (req.user.role !== 'driver') {
+        return res.status(403).json({ error: 'Only drivers can view proposals' });
+      }
+
       const proposals = await Order.find({
         $or: [
           { driverId: req.user._id },
@@ -327,8 +391,6 @@ async getById(req, res) {
       })
       .sort({ createdAt: -1 })
       .populate('userId', 'name phone email');
-      
-      console.log(`Found ${proposals.length} proposals`);
       
       const enriched = proposals.map(proposal => {
         const prop = proposal.toObject();
@@ -372,6 +434,10 @@ async getById(req, res) {
   // Haydovchi taklif qilgan orderlarni olish
   async getDriverProposals(req, res) {
     try {
+      if (req.user.role !== 'driver') {
+        return res.status(403).json({ error: 'Only drivers can view proposals' });
+      }
+
       const proposals = await Order.find({
         'contract.driverId': req.user._id,
         status: 'negotiation'

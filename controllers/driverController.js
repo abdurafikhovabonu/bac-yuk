@@ -53,7 +53,7 @@ class DriverController {
         return res.status(404).json({ error: 'Driver not found' });
       }
       
-      if (driver._id.toString() !== req.user.id && req.user.role !== 'admin') {
+      if (driver._id.toString() !== req.user._id.toString() && req.user.role !== 'admin') {
         return res.status(403).json({ error: 'Unauthorized' });
       }
       

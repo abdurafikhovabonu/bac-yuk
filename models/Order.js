@@ -44,4 +44,26 @@ const orderSchema = new mongoose.Schema({
   updatedAt: { type: Date, default: Date.now }
 });
 
+function attachContractId(ret) {
+  if (ret.contract && ret.contract._id != null) {
+    ret.contract.id = ret.contract._id.toString();
+  }
+}
+
+orderSchema.set('toJSON', {
+  virtuals: true,
+  transform(_doc, ret) {
+    attachContractId(ret);
+    return ret;
+  }
+});
+
+orderSchema.set('toObject', {
+  virtuals: true,
+  transform(_doc, ret) {
+    attachContractId(ret);
+    return ret;
+  }
+});
+
 module.exports = mongoose.model('Order', orderSchema);
